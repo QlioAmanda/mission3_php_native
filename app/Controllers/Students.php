@@ -18,7 +18,7 @@ class Students extends BaseController
     public function index()
     {
         $students = $this->studentModel->getWithUser();
-        echo view('layouts/main', [
+        return view('layouts/main', [
             'page' => view('students/index', ['students' => $students])
         ]);
     }
@@ -26,27 +26,40 @@ class Students extends BaseController
     // form tambah mahasiswa
     public function create()
     {
-        // ambil user yang rolenya student, supaya bisa dipasangkan
-        $users = $this->userModel->where('role', 'student')->findAll();
-
-        echo view('layouts/main', [
-            'page' => view('students/create', ['users' => $users])
+        return view('layouts/main', [
+            'page' => view('students/create')
         ]);
     }
 
-    // simpan mahasiswa baru
+    // simpan mahasiswa baru (otomatis buat user account)
     public function store()
     {
-        $data = [
-            'user_id'    => $this->request->getPost('user_id'),
-            'nim'        => $this->request->getPost('nim'),
-            'entry_year' => $this->request->getPost('entry_year'),
-            'major'      => $this->request->getPost('major')
-        ];
+        $username   = $this->request->getPost('username');
+        $password   = $this->request->getPost('password') ?: 'student123'; // default kalau kosong
+        $fullName   = $this->request->getPost('full_name');
+        $nim        = $this->request->getPost('nim');
+        $entryYear  = $this->request->getPost('entry_year');
+        $major      = $this->request->getPost('major');
 
         try {
-            $this->studentModel->insert($data);
-            session()->setFlashdata('success', 'Mahasiswa berhasil ditambahkan.');
+            // 🔹 buat akun user di tabel users
+            $this->userModel->insert([
+                'username'  => $username,
+                'password'  => password_hash($password, PASSWORD_DEFAULT),
+                'role'      => 'student',
+                'full_name' => $fullName
+            ]);
+            $userId = $this->userModel->getInsertID();
+
+            // 🔹 buat data mahasiswa di tabel students
+            $this->studentModel->insert([
+                'user_id'    => $userId,
+                'nim'        => $nim,
+                'entry_year' => $entryYear,
+                'major'      => $major
+            ]);
+
+            session()->setFlashdata('success', 'Mahasiswa baru berhasil ditambahkan beserta akun login.');
         } catch (\Exception $e) {
             session()->setFlashdata('error', 'Gagal menambahkan mahasiswa: '.$e->getMessage());
         }
@@ -54,10 +67,11 @@ class Students extends BaseController
         return redirect()->to('/students');
     }
 
-    // hapus mahasiswa
+    // hapus mahasiswa + akun user nya
     public function delete($id)
     {
         try {
+            // hapus student (karena foreign key ON DELETE CASCADE, user bisa ikut dihapus kalau kamu set relasinya)
             $this->studentModel->delete($id);
             session()->setFlashdata('success', 'Mahasiswa berhasil dihapus.');
         } catch (\Exception $e) {

@@ -24,7 +24,6 @@ class Takes extends BaseController
         $role = $session->get('role');
 
         if ($role === 'student') {
-            // Cari data mahasiswa berdasarkan user yang sedang login
             $studentModel = new StudentModel();
             $student = $studentModel->where('user_id', $session->get('user_id'))->first();
 
@@ -32,9 +31,8 @@ class Takes extends BaseController
                 return redirect()->to('/forbidden')->with('error', 'Data mahasiswa tidak ditemukan.');
             }
 
-            // Ambil data KRS milik mahasiswa tersebut
             $enrolled = $this->takeModel
-                ->select('takes.*, courses.course_name, courses.semester')
+                ->select('takes.*, courses.course_name, courses.credits')
                 ->join('courses', 'courses.course_id = takes.course_id')
                 ->where('takes.student_id', $student['student_id'])
                 ->findAll();
@@ -47,7 +45,6 @@ class Takes extends BaseController
             ]);
         } 
         else if ($role === 'admin') {
-            // Admin melihat semua data KRS
             $enrolled = $this->takeModel
                 ->select('takes.*, students.nim, users.full_name, courses.course_name, takes.semester')
                 ->join('students', 'students.student_id = takes.student_id')
@@ -61,12 +58,11 @@ class Takes extends BaseController
             ]);
         }
 
-        // Jika role tidak dikenali
         return redirect()->to('/forbidden')->with('error', 'Akses ditolak.');
     }
 
     /**
-     * Halaman untuk mahasiswa memilih mata kuliah yang akan diambil
+     * Halaman untuk mahasiswa memilih mata kuliah
      */
     public function enroll()
     {
@@ -84,7 +80,7 @@ class Takes extends BaseController
     }
 
     /**
-     * Simpan KRS yang dipilih mahasiswa
+     * Simpan KRS
      */
     public function store()
     {
@@ -98,17 +94,28 @@ class Takes extends BaseController
         }
 
         $course_id = $this->request->getPost('course_id');
-        $semester  = $this->request->getPost('semester') ?? date('Y') . '-1';
+        $semester  = $this->request->getPost('semester') ?: (date('Y') . '-1');
 
         try {
-            $this->takeModel->insert([
-                'student_id' => $student['student_id'],
-                'course_id'  => $course_id,
-                'semester'   => $semester
-            ]);
-            session()->setFlashdata('success', 'Berhasil enroll mata kuliah.');
+            // 🔎 Cek apakah sudah ada data dengan kombinasi yang sama
+            $exists = $this->takeModel
+                ->where('student_id', $student['student_id'])
+                ->where('course_id', $course_id)
+                ->where('semester', $semester)
+                ->first();
+
+            if ($exists) {
+                session()->setFlashdata('error', 'Mata kuliah ini sudah pernah diambil pada semester tersebut.');
+            } else {
+                $this->takeModel->insert([
+                    'student_id' => $student['student_id'],
+                    'course_id'  => $course_id,
+                    'semester'   => $semester
+                ]);
+                session()->setFlashdata('success', 'Berhasil enroll mata kuliah.');
+            }
         } catch (\Exception $e) {
-            session()->setFlashdata('error', 'Gagal enroll. Mungkin sudah terdaftar.');
+            session()->setFlashdata('error', 'Gagal enroll: ' . $e->getMessage());
         }
 
         return redirect()->to('/takes');
@@ -123,7 +130,7 @@ class Takes extends BaseController
             $this->takeModel->delete($id);
             session()->setFlashdata('success', 'Berhasil batal enroll.');
         } catch (\Exception $e) {
-            session()->setFlashdata('error', 'Gagal batal enroll.');
+            session()->setFlashdata('error', 'Gagal batal enroll: ' . $e->getMessage());
         }
 
         return redirect()->to('/takes');

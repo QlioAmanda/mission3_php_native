@@ -26,6 +26,7 @@ $routes->setAutoRoute(false);
 
 // Home
 $routes->get('/', 'Home::index', ['filter' => ['auth']]);
+$routes->get('/dashboard', 'Home::dashboard', ['filter' => ['auth']]); 
 $routes->get('/forbidden', 'Home::forbidden');
 
 // Auth
@@ -48,7 +49,7 @@ $routes->post('/students/store', 'Students::store', ['filter' => ['auth','role:a
 $routes->get('/students/delete/(:num)', 'Students::delete/$1', ['filter' => ['auth','role:admin']]);
 
 // Takes (KRS)
-$routes->get('/takes', 'Takes::index', ['filter' => ['auth']]); // ✅ bisa admin & student
+$routes->get('/takes', 'Takes::index', ['filter' => ['auth']]); 
 $routes->get('/takes/enroll', 'Takes::enroll', ['filter' => ['auth','role:student']]);
 $routes->post('/takes/store', 'Takes::store', ['filter' => ['auth','role:student']]);
 $routes->get('/takes/unenroll/(:num)', 'Takes::unenroll/$1', ['filter' => ['auth','role:student']]);

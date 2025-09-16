@@ -1,41 +1,37 @@
-<!-- app/Views/students/create.php -->
 <div class="container mt-4">
-    <h2>Tambah Mahasiswa</h2>
-
-    <?php if(session()->getFlashdata('error')): ?>
-        <div class="alert alert-danger"><?= session()->getFlashdata('error') ?></div>
-    <?php endif; ?>
-
-    <form action="<?= base_url('/students/store') ?>" method="post">
-        <?= csrf_field() ?>
-
+  <div class="card shadow-lg">
+    <div class="card-header bg-primary text-white">
+      <h4 class="mb-0">Tambah Mahasiswa Baru</h4>
+    </div>
+    <div class="card-body">
+      <form method="post" action="<?= base_url('/students/store') ?>">
         <div class="mb-3">
-            <label for="user_id" class="form-label">Pilih User</label>
-            <select name="user_id" id="user_id" class="form-select" required>
-                <option value="">-- pilih user --</option>
-                <?php foreach($users as $user): ?>
-                    <option value="<?= $user['user_id'] ?>">
-                        <?= $user['username'] ?> (<?= $user['full_name'] ?>)
-                    </option>
-                <?php endforeach; ?>
-            </select>
+          <label class="form-label">Username</label>
+          <input type="text" name="username" class="form-control" required>
         </div>
-
         <div class="mb-3">
-            <label for="nim" class="form-label">NIM</label>
-            <input type="text" name="nim" id="nim" class="form-control" required>
+          <label class="form-label">Password (default student123 jika dikosongkan)</label>
+          <input type="password" name="password" class="form-control">
         </div>
-
         <div class="mb-3">
-            <label for="entry_year" class="form-label">Tahun Masuk</label>
-            <input type="number" name="entry_year" id="entry_year" class="form-control" min="2000" max="2099" required>
+          <label class="form-label">Nama Lengkap</label>
+          <input type="text" name="full_name" class="form-control" required>
         </div>
-
         <div class="mb-3">
-            <label for="major" class="form-label">Program Studi</label>
-            <input type="text" name="major" id="major" class="form-control">
+          <label class="form-label">NIM</label>
+          <input type="text" name="nim" class="form-control" required>
         </div>
-
-        <button type="submit" class="btn btn-primary">Simpan</button>
-    </form>
+        <div class="mb-3">
+          <label class="form-label">Program Studi</label>
+          <input type="text" name="major" class="form-control">
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Tahun Masuk</label>
+          <input type="number" name="entry_year" class="form-control" min="2000" max="2099" required>
+        </div>
+        <button type="submit" class="btn btn-success">💾 Simpan</button>
+        <a href="<?= base_url('/students') ?>" class="btn btn-secondary">⬅ Kembali</a>
+      </form>
+    </div>
+  </div>
 </div>
